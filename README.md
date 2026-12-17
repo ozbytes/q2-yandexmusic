@@ -253,7 +253,32 @@ runs on the Q2.
 The release workflow tests, builds and attaches the zip to the release, and puts the version's
 changelog section and the install steps on the release page.
 
+## Credits
+
+This app is built on the work of these projects. Thank you to their authors.
+
+- [yandex-music-api](https://github.com/MarshalX/yandex-music-api) by
+  [MarshalX](https://github.com/MarshalX) (LGPL-3.0): the Python library for Yandex Music's API,
+  which Yandex doesn't document. How the app signs in, what it asks Yandex for and how it signs its
+  requests all follow this library. The app doesn't include its code: it does the same in Go.
+- [q2-deezer](https://github.com/group-a-study/q2-deezer) (AGPL-3.0): the Deezer app for Q2 Pod
+  that this app is modelled on. Its protocol, launcher and packaging code, and its helpers for
+  logging, song tags, QR codes, secure connections and the card, come from it.
+- [OpenDeezer](https://github.com/Cycl0o0/OpenDeezer) (AGPL-3.0): where q2-deezer's logger came
+  from.
+- [Q2 Pod](https://github.com/DiamondBond/q2-pod): the Shanling Q2 firmware the app runs on, with
+  its card apps, its App Store and the documentation of how apps talk to it.
+- [QR Code generator](https://github.com/nayuki/QR-Code-generator) by Project Nayuki
+  (MIT): the sign-in QR code follows its design.
+- Go libraries kept in `vendor/`: [id3v2](https://github.com/bogem/id3v2) (MIT) for MP3 tags;
+  [go-flac](https://github.com/go-flac/go-flac), [flacvorbis](https://github.com/go-flac/flacvorbis)
+  and [flacpicture](https://github.com/go-flac/flacpicture) (Apache-2.0) for FLAC tags and covers;
+  [golang.org/x/text](https://github.com/golang/text) (BSD-3-Clause), which id3v2 uses for
+  text encodings.
+- Mozilla's root certificates, as [curl packages them](https://curl.se/docs/caextract.html)
+  (MPL-2.0), in `internal/tlsroots/cacert.pem`, for secure connections.
+
 ## License
 
-AGPL-3.0. The protocol, launcher and packaging code come from
-[q2-deezer](https://github.com/group-a-study/q2-deezer), under the same license.
+[AGPL-3.0](LICENSE). The libraries in `vendor/` and the certificate list keep their own licenses,
+listed above.

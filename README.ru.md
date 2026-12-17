@@ -532,9 +532,34 @@ python3 contrib/shanlingq2/test_launcher.py
 прикрепит его к релизу и разместит на странице релиза раздел журнала изменений и инструкцию по
 установке.
 
+## Благодарности
+
+Приложение построено на работе этих проектов. Спасибо их авторам.
+
+- [yandex-music-api](https://github.com/MarshalX/yandex-music-api) от
+  [MarshalX](https://github.com/MarshalX) (LGPL-3.0): Python-библиотека для API Яндекс Музыки,
+  которое Яндекс не документирует. Вход в аккаунт, запросы к Яндексу и их подпись сделаны так, как в
+  этой библиотеке. Её код в приложение не входит: приложение делает то же самое на Go.
+- [q2-deezer](https://github.com/group-a-study/q2-deezer) (AGPL-3.0): приложение Deezer для Q2 Pod,
+  по образцу которого сделано это приложение. Из него взяты код протокола, загрузчика и упаковки, а
+  также вспомогательный код для журнала, тегов песен, QR-кодов, защищённых соединений и работы с
+  картой.
+- [OpenDeezer](https://github.com/Cycl0o0/OpenDeezer) (AGPL-3.0): откуда q2-deezer взял свой журнал.
+- [Q2 Pod](https://github.com/DiamondBond/q2-pod): прошивка Shanling Q2, на которой работает
+  приложение, с поддержкой приложений на карте, App Store и описанием того, как приложения с ней
+  общаются.
+- [QR Code generator](https://github.com/nayuki/QR-Code-generator) от Project Nayuki
+  (MIT): QR-код для входа сделан по его образцу.
+- Библиотеки Go в папке `vendor/`: [id3v2](https://github.com/bogem/id3v2) (MIT) для тегов MP3;
+  [go-flac](https://github.com/go-flac/go-flac), [flacvorbis](https://github.com/go-flac/flacvorbis)
+  и [flacpicture](https://github.com/go-flac/flacpicture) (Apache-2.0) для тегов и обложек FLAC;
+  [golang.org/x/text](https://github.com/golang/text) (BSD-3-Clause), которую id3v2
+  использует для кодировок текста.
+- Корневые сертификаты Mozilla в том виде, в каком их
+  [распространяет curl](https://curl.se/docs/caextract.html) (MPL-2.0), в файле
+  `internal/tlsroots/cacert.pem`, для защищённых соединений.
+
 ## Лицензия
 
-AGPL-3.0.
-
-Код протокола, загрузчика и упаковки заимствован из проекта
-[q2-deezer](https://github.com/group-a-study/q2-deezer), распространяемого под той же лицензией.
+[AGPL-3.0](LICENSE). Библиотеки в `vendor/` и список сертификатов распространяются под своими
+лицензиями, указанными выше.
