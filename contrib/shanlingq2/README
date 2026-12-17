@@ -31,7 +31,7 @@ Build
 
   contrib/shanlingq2/build.sh [OUT]
 
-Needs Go 1.22 or later and Python 3; the app uses only Go's standard library. On Windows, run it
+Needs Go 1.27 or later and Python 3; the app uses only Go's standard library. On Windows, run it
 from Git Bash as PYTHON=py contrib/shanlingq2/build.sh. The binary is CGO_ENABLED=0 GOOS=linux
 GOARCH=mipsle GOMIPS=softfloat, static, so it needs none of the Q2's libraries. Tests: go test ./...
 and python3 contrib/shanlingq2/test_launcher.py (needs a real /bin/sh, so it runs in CI).
