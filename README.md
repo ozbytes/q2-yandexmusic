@@ -246,9 +246,12 @@ runs on the Q2.
 
 1. Change `version` in [cmd/q2-yandexmusic/main.go](cmd/q2-yandexmusic/main.go), for example
    to `q2-v0.2`.
-2. Commit it and push a tag with the same name: `git tag q2-v0.2 && git push origin q2-v0.2`.
+2. Add a section for that version at the top of [CHANGELOG.md](CHANGELOG.md): what changed, in
+   plain words, in English and Russian.
+3. Commit it and push a tag with the same name: `git tag q2-v0.2 && git push origin q2-v0.2`.
 
-The release workflow tests, builds and attaches the zip to the release.
+The release workflow tests, builds and attaches the zip to the release, and puts the version's
+changelog section and the install steps on the release page.
 
 ## License
 

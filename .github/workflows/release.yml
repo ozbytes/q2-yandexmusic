@@ -34,6 +34,21 @@ jobs:
         run: |
           want=$(sed -n 's/^const version = "\(q2-v[0-9.]*\)"$/\1/p' cmd/q2-yandexmusic/main.go)
           [ "$want" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME, but the version is $want" >&2; exit 1; }
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --title "q2-yandexmusic ${GITHUB_REF_NAME#q2-}" --notes "See README.md."
+          # The release page shows this version's section of CHANGELOG.md, then how to install.
+          awk -v head="## $GITHUB_REF_NAME" '$0 == head { on = 1; next } /^## / && on { exit } on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "CHANGELOG.md has no section for $GITHUB_REF_NAME" >&2; exit 1; }
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          cat >> notes.md <<EOF
+
+          ---
+
+          **Install:** download the \`q2-yandexmusic-*.zip\` below, turn the Q2 off, unzip it at the root of the memory card, then open **Streaming → Yandex Music**. It needs a Shanling Q2 with [Q2 Pod](https://github.com/DiamondBond/q2-pod) firmware. Full guide: [README]($repo#readme).
+
+          **Установка:** скачайте \`q2-yandexmusic-*.zip\` ниже, выключите Q2, распакуйте архив в корень карты памяти и откройте **Streaming → Yandex Music**. Нужен Shanling Q2 с прошивкой [Q2 Pod](https://github.com/DiamondBond/q2-pod). Подробная инструкция: [README]($repo/blob/main/README.ru.md).
+          EOF
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --title "q2-yandexmusic ${GITHUB_REF_NAME#q2-}" --notes-file notes.md
+          fi
           gh release upload "$GITHUB_REF_NAME" target/shanlingq2/q2-yandexmusic-*.zip --clobber
