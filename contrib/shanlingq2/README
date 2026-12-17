@@ -1,0 +1,237 @@
+Shanling Q2 tools
+=================
+
+The Q2 runs Linux 5.10 on an Ingenic X2000 (MIPS32r2, nan2008) with glibc 2.28. q2-yandexmusic runs
+from the card's .yandexmusic folder as a Q2 Pod card app (q2-pod's patch/addon.c): Q2 Pod lists it
+in Streaming, starts it from that row and draws its page. Nothing is flashed for it.
+
+  build.sh     static Go for the Q2 and the card files, in target/shanlingq2/.yandexmusic, zipped as
+               target/shanlingq2/q2-yandexmusic-vX.Y-SHA.zip (unzip that at the card's root)
+  package.py   checks the binary (static, MIPS32 little-endian, soft-float ABI), sets the nan2008
+               ELF flag the Q2's kernel requires and Go doesn't, and writes the ZIP
+  launcher.sh  installed as .yandexmusic/run: the app copied to /tmp and run there in a restart loop
+  q2app        installed as .yandexmusic/q2app: the card app manifest (name=Yandex Music,
+               search=Search Yandex Music, the keyboard's hint, and
+               more=song This Song: Now Playing's ⋯ opens the app's This Song page, Q2 Pod 1.8.1+;
+               goto=1: a song's Go to Album and Go to Artist open the app's own pages)
+  icon.png, icon-40.png
+               installed beside it: Streaming's row icon, 52 px and 40 px, the Yandex Music star
+               on a black circle
+  test_launcher.py
+               runs launcher.sh on a Linux or macOS host with a fake app
+
+Install
+-------
+
+With the Q2 powered off, unzip q2-yandexmusic-*.zip at the card's root, so the card has a
+.yandexmusic folder. Q2 Pod's App Store installs it once the app is listed there.
+
+Build
+-----
+
+  contrib/shanlingq2/build.sh [OUT]
+
+Needs Go 1.22 or later and Python 3; the app uses only Go's standard library. On Windows, run it
+from Git Bash as PYTHON=py contrib/shanlingq2/build.sh. The binary is CGO_ENABLED=0 GOOS=linux
+GOARCH=mipsle GOMIPS=softfloat, static, so it needs none of the Q2's libraries. Tests: go test ./...
+and python3 contrib/shanlingq2/test_launcher.py (needs a real /bin/sh, so it runs in CI).
+
+Device
+------
+
+Q2 Pod runs /bin/sh /mnt/mmc/.yandexmusic/run when Streaming's Yandex Music row is pressed and the
+app isn't running. The launcher copies the app and itself to /tmp and leaves the card at once, so
+USB storage can always take the card. The loop restarts the app after a failure, waiting 5 s and
+doubling up to a minute, and leaves its pid in /tmp/q2-yandexmusic. A TERM to that pid stops the
+app; Q2 Pod sends it for Stop Streaming Services. The page's Stop Yandex Music row sends the stop
+op, which ends the app the same way. With its page unused for 15 minutes, the app stops by itself.
+
+  /tmp/q2-yandexmusic.browse.sock
+      Q2SPOT/1 (q2-pod's docs/librespot.md) for the Q2's page: ops caps, menu, settings,
+      wavesettings, waveset occasion|character|mood|language,
+      tracks <list> [cursor], playlists, albums, artists, artist <id>, artistalbums <id>,
+      play <list>[#<index>#<id>], search <text>, found <kind>:<text>, goto album|artist <path>,
+      wave, song, like, unlike, dislike, save <context>, savesong <id> (This Song's Save to the
+      Card: a song of the playing session), unqueue <id>, retry <id>, retryall,
+      clearqueue, downloads, saved [<artist>], pick [<artist>[/<album>]], tick <id>,
+      tickall <artist>[/<album>], unpick, todelete, deletepicked, the book ops below, quality,
+      language, signout and stop. goto answers Q2 Pod's Go to Album and Go to Artist for one of
+      the app's songs, from the [id] in its file name; with the capability word sections, Go to
+      Artist is two tabs, tracks artist:<id> and artistalbums. Lists are named liked, chart,
+      playlist:<owner>:<kind>, album:<id>,
+      artist:<id> and search:track:<text>; they are fetched whole (up to 1,000 songs), kept two
+      minutes, paged with message "pages", and answer Loading… with "refresh" after 8 s. like, unlike and dislike take the
+      Yandex track id; dislike skips at once by moving the songs fetched after it into a new
+      session folder, numbered from 001, which Q2 Pod plays from its first song
+  /tmp/q2-yandexmusic.state
+      what Q2 Pod reads: hold (1 while a song downloads, so the Q2 doesn't go to standby) and
+      version; while signed out, the QR page's addr (ya.ru/device), qr and qrsize (a QR code of
+      Yandex's sign-in address), pin (the code to enter) and note (what to do). Never
+      the token.
+  /tmp/q2-yandexmusic.art, /tmp/q2-yandexmusic.covers
+      covers beside the page's rows, while /tmp/q2-addon.caps lists art: .art holds one
+      <key>.jpg a row, the key FNV-1a 32 of the row's uri, a tab and its context, as Q2 Pod looks
+      for it; .covers holds each Yandex cover once, fetched at 100x100 (PNGs turned into JPEGs),
+      linked into .art. A reply waits up to 4 s for its rows' covers, within the 13 s a
+      reply has in all; a cover Yandex refuses isn't asked for again for 5 minutes, and one lost
+      to the network is asked for at the next opening. Both are emptied at the
+      app's start and when signing out, and kept to 400 and 500 files: a few MB of the Q2's
+      memory at most, as a row file can outlive the stored cover it was linked from.
+  .yandexmusic/token
+      the Yandex sign-in (one line), saved once the code is entered on the phone; Sign Out removes
+      it. App Store updates keep it; removing the app deletes it.
+  .yandexmusic/language
+      en or ru, saved once the Language row is pressed; while missing, the Q2's own language:
+      Russian when /mnt/data/config.ini has LANG=ru (or ru_...) under [Q2POD] and Q2 Pod's copy of
+      that pack, /mnt/data/q2-lang-<code>.tsv, is there; English otherwise
+  .yandexmusic/quality
+      lossless, high or normal; lossless with Plus and high without when missing
+  .yandexmusic/wave
+      the My Wave settings, "key=value" a line: occasion (dance, wake-up, road-trip,
+      work-background, workout, relaxed, fall-asleep), character (favorite, discover, popular),
+      mood (active, fun, calm, sad), language (russian, not-russian, without-words); a missing
+      line or an unknown value is Any. A new My Wave session's seeds are the occasion's
+      (genre:dance, mood:relaxed or activity:<value>) or user:onyourwave, then settingDiversity,
+      settingMoodEnergy and settingLanguage for the others. A wave keeps the seeds it started with.
+  .yandexmusic/stream/<seq>/
+      My Wave's songs, "001 - Title [id].mp3" (or .flac) in play order, tagged, each written as
+      .part in one pass (tags first) and renamed once whole, in order; two download at once, three
+      are kept ahead of the song playing and those more than five behind are deleted. Yandex's
+      lossless comes as FLAC in an MP4, which internal/mp4flac turns into a plain FLAC as it
+      downloads. Each song's lyrics, when its lyricsInfo says Yandex has them, are fetched beside
+      its cover (GET /tracks/<id>/lyrics?format=LRC|TEXT&timeStamp&sign, sign the base64
+      HMAC-SHA256 of id and time with the Android key, then the file at its downloadUrl) and go in
+      the tag: ID3 USLT (language XXX) or a FLAC LYRICS comment, timed LRC when there is any, cut
+      at a line end to 64 KB. A song waits at most a second past its cover for them, and goes
+      without when they are slow or refused. The same applies to songs saved to the card. Each
+      song's timings go to the log. Stop and Sign Out ask Q2 Pod to pause through
+      /tmp/q2-yandexmusic.sleep ("until <now>"), wait for it to take the request, and delete the
+      whole stream folder; Q2 Pod's own TERM keeps it, and the next start deletes the sessions the
+      Q2 isn't playing from. A new session deletes the old folders. The folder is hidden, so Q2 Pod's
+      library scan skips it.
+  /tmp/q2-yandexmusic.play, /tmp/q2-yandexmusic.playing
+      "<seq> <folder>", the session Q2 Pod plays; and the path of the song it plays from it, which
+      Q2 Pod writes. A change of song is reported to My Wave (trackStarted, then trackFinished or
+      skip for the one before).
+  save <context> is Q2 Pod's hold of Play/Pause on a row whose position is "save" (song rows,
+      and playlist and album rows) and the Download All row. The context is <index>#<id>#<list>
+      for one song of a list, ##<list> or just <list> for the whole list; a list's songs are
+      queued, unless already saved or queued or not available. Without Wi-Fi a list the app still
+      holds can be queued. downloads is the queue as one reply, never paged, with "refresh" while
+      it has work: why it waits, the Library's line, the song under way, Retry Failed and Clear
+      Queue, the first 40 waiting songs and a count of the rest, then the failed songs that fit in
+      Q2 Pod's 50 rows and a count of the rest. saved [<artist>] [cursor] is the saved songs.
+      unqueue, retry and retryall take a song's Yandex id (retryall none), and clearqueue empties
+      the queue. pick is Saved Songs again for choosing songs to delete: a song is a switch row
+      (an action row saying Selected without the capability word switch) that sends tick <id>;
+      tickall picks or clears all of an artist or an album; unpick clears the selection, which
+      lives in memory and is dropped after ten minutes untouched; todelete is the page that asks;
+      deletepicked removes the picked songs (found by id in the app's own index, never by a
+      path), the folders they leave empty and their lines in the playlist files the app wrote,
+      then asks for the Library as after saving
+  /tmp/q2-playing
+      written by Q2 Pod while its capability file lists "playing": the path of the card song the
+      player has, absent when nothing or a song not on the card is loaded. The This Song page and
+      like and dislike use it for a saved song the Q2 plays (a stream song is found in its
+      session instead); dislike then only tells Yandex, as there is nothing to skip
+  .yandexmusic/queue.json
+      the download queue: current (the song under way, with tries, the deaths of the app while it
+      was under way: three and it goes to failed), waiting and failed (each with err, the reason in
+      the user's language) songs, and lists, the playlists being saved by key (liked,
+      playlist:<owner>:<kind>) with their name and the song ids in Yandex's order (a list waits
+      while any of its songs is waiting or under way, whichever list queued it), and savedAny,
+      whether songs were saved that the Library hasn't been asked to add yet. Written at a song's
+      start (a finished song's change waits for it while songs wait), at most once a second for
+      other changes, and when the app ends; removed only when no song is in it, no list is kept and
+      savedAny is false; not written while the card is away. At start the app finishes what the
+      file still owes: lists with no song left to save are written, and savedAny asks the Library.
+      A waiting song already on the card is taken off instead of being downloaded again. Songs go one at a time, as a stream song
+      is fetched, in the quality the Quality row chose, and wait while a stream song is being
+      fetched. The queue waits, 30 s between tries, and shows why on the Downloads page when
+      there is no Wi-Fi, the sign-in is expired or the region refused, the card is lent to USB
+      storage or has under 200 MB free, writing fails, or Yandex answers 5xx, 408 or 429. Only
+      a song's own trouble puts it in failed. A queue that waits doesn't keep the app from
+      stopping when idle; the file carries it to the next start
+  Yandex Music/<album artist>/<year> - <album>/NN - Title [id].mp3 (or .flac)
+      the saved songs, at the card's root beside .yandexmusic, tagged and written as .part in one
+      pass, synced to the card and renamed once whole (a cut-off .part is removed at start and
+      when the card comes back from USB storage). NN is the track number, D-NN for a disc after
+      the first; with no year the folder is just <album>, with no album
+      the song is in the artist's folder, and an artist without a name is Unknown Artist. Names are
+      cleaned for FAT. A song is "saved" when a file under that folder has a name ending in
+      [<id>].mp3 or [<id>].flac (the id as Yandex gave it: ASCII letters, digits, - and _; a song
+      whose id isn't is never saved), wherever under the folder it is, so the user may move or
+      delete them; the app scans the folder at its start and after the card was away. Sign Out
+      keeps these files. Saved Songs lists them: artists, then an artist's album folders (local
+      rows Q2 Pod plays in order from the card) and loose songs
+  _explaylist_data/<name>.m3u
+      the Q2 playlist of a playlist or Liked Songs that was saved, in the Q2's playlist folder
+      beside .yandexmusic, written once none of its songs is queued: the card path of each saved
+      song of it, a line each, in Yandex's order. <name> is the playlist's title cleaned for a
+      file name, at most 63 bytes (Q2 Pod's LIB_NAME), "Yandex Liked Songs" for Liked Songs; a
+      name another list of the app's has gets the owner and kind added, and a file that is not
+      the app's gets " (Yandex)". The app never replaces a file or playlist of the user's; a
+      playlist renamed on Yandex keeps its name here
+  .yandexmusic/playlists.json
+      the names the app has imported into the Q2's playlists, by list key, once Q2 Pod answered
+      ok. Only these are sent as "import", which replaces the playlist; any other is sent as
+      "add", which leaves the user's playlist alone
+  .yandexmusic/library.json
+      the library request's state: the playlist files the app has written (files), the request
+      awaiting its answer (seq, sent, adds), the playlists written and not sent yet, whether songs
+      were saved since the last request (scan), the last answer's error, and the keys whose add
+      may have gone in (unknown) or whose name exists on the Q2 (manual)
+  /tmp/q2-yandexmusic.library, /tmp/q2-yandexmusic.library.done
+      the Library request, where /tmp/q2-addon.caps lists "library" (q2-pod's docs/internals.md,
+      "Library update"), written once the queue empties after saving songs, or stalls after saving
+      songs (except while the card is lent to USB storage), or a playlist is written while it is
+      empty. .library is lines: a sequence number (milliseconds, always
+      larger than the last), "scan", and for each playlist "import <path to the .m3u>" or "add
+      <path>". Q2 Pod runs it once nothing plays and writes .library.done: the first line is
+      "<seq> ok" or "<seq> error <message>", then an "exists <path>" line for each add whose
+      name was taken. An exists makes the app rename its file "<name> (Yandex)" and add it again;
+      an error is shown on the Downloads page and not retried in a loop. A request with no answer
+      whose file is gone (the Q2 restarted) is written again, a request with adds is not replaced
+      while it waits. Where the firmware has no "library", the Downloads page says to run Update
+      Library, and, if a playlist was written, Import Playlists
+  Audiobooks/<book title> (<narrator>)/NNN - <chapter title> [id].mp3
+      the saved audiobooks, at the card's root beside .yandexmusic and Yandex Music, so Q2 Pod's
+      Library lists them under its Audiobooks row (opening the folder itself, so a new book needs no
+      Update Library) and keeps each folder's place and speed. One folder a book: the narrator is
+      the book's first artist (none: just the title); a second book with the same title and
+      narrator gets " [<book id>]" added, so two books never share a folder. The book folder's name
+      is at most 100 bytes before that suffix, a chapter's title at most 80 bytes, and a chapter's
+      whole path under 256 bytes, which Q2 Pod needs to open it. NNN runs from 001 in the book's
+      order across volumes, so the name order is the play order; a title that starts with the
+      book's title loses that part. Chapters are tagged (title, album, artist and album artist,
+      track, genre Audiobook, cover) and always fetched as the plain MP3 whatever Quality says,
+      written as .part and renamed once whole. A chapter is "saved" only when a regular file
+      named ^\d{3,} - .* \[(\d+)\]\.mp3$ is directly in a folder under Audiobooks/; anything else
+      there is the user's own and is never listed, written into or deleted, and Audiobooks/ itself
+      is never removed. A cut-off .part is removed at start and when the card comes back from USB
+      storage, only when its name less .part fits that rule. A book's folder is removed once its
+      last chapter is deleted and nothing else is in it
+  .yandexmusic/books.json
+      which folder each book the app saved is in, by Yandex book id, as a folder name under
+      Audiobooks/. It is how the app tells whose folder is whose, and keeps two books apart that
+      would share a name
+  Book ops (Q2SPOT/1, all in the caps list): books [cursor] is the Books page (Search Books, a
+      field row, only where /tmp/q2-addon.caps lists "field"; else a row saying a newer Q2 Pod is
+      needed), Saved Books, and the liked audiobooks; books find <text> keeps the text typed in
+      Search Books and shows a Found row that opens bookfound <text> [cursor], the matching books;
+      book <id> [cursor] is a book's page, Download Book then every chapter, 50 rows at most;
+      savebook <id> queues every chapter not yet saved or queued, after checking the card has the
+      book's size (its length at 192 kbit/s, 24,000 bytes a second) plus the queue's 200 MB floor,
+      and savebook <id>#<chapter id> queues one chapter; savedbooks [cursor] is the books on the
+      card, read from the card (so it works with the card and no Wi-Fi), and is offered in the menu
+      when a book is on the card even offline or signed out; pickbooks [cursor] is the Books level
+      of the Select to Delete pages, and tickbook <folder> ticks or unticks all of a saved book's
+      chapters, by its folder name. A saved chapter is a local row with context album, so Q2 Pod
+      plays the folder in name order and its resume and speed apply. A chapter is never streamed
+  A chapter in .yandexmusic/queue.json
+      is a queue item with a "book" key: id, title (the book's) and dir (its folder name). Items
+      without the key are songs, so queue files from before audiobooks still load. Chapters share
+      the queue with songs and follow all its waits; they never ask for Update Library, and a
+      playlist is never written for them
+  /tmp/q2-yandexmusic.log
+      the app's log, 256 KB and then one older file

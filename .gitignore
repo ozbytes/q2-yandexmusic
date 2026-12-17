@@ -1,0 +1,8 @@
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+docs/agents/
+/target/
+/cmd/q2-yandexmusic/q2-yandexmusic.exe
+/cmd/q2-yandexmusic/q2-yandexmusic
+docs/superpowers/
