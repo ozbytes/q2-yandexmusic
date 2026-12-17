@@ -3,7 +3,7 @@
 # with its card files in OUT/.yandexmusic and zipped as a release ships it,
 # OUT/q2-yandexmusic-vX.Y-SHA.zip, to unzip at the card's root (or for System settings -> Apps to install).
 #   contrib/shanlingq2/build.sh [OUT]
-# Needs Go 1.22 or later and Python 3. On Windows, where python3 is often a Microsoft Store
+# Needs Go 1.27 or later and Python 3. On Windows, where python3 is often a Microsoft Store
 # shortcut, run it from Git Bash as PYTHON=py contrib/shanlingq2/build.sh.
 set -eu
 APP=yandexmusic
