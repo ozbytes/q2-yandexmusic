@@ -18,7 +18,8 @@
 
 ## Установка
 
-1. Скачайте `q2-yandexmusic-*.zip` из последнего релиза.
+1. Скачайте `q2-yandexmusic-*.zip` из
+   [последнего релиза](https://github.com/ozbytes/q2-yandexmusic/releases/latest).
 2. Выключите Q2 и распакуйте архив в корень карты памяти, чтобы на карте появилась папка
    `.yandexmusic`.
 3. Включите Q2 и откройте **Streaming → Yandex Music**.
@@ -235,7 +236,7 @@ Wi-Fi до него можно дойти через «Книги». Нажми�
 
 ## Сборка
 
-Нужны Go 1.22 или новее и Python 3.
+Нужны Go 1.27 или новее и Python 3.
 
 ```sh
 contrib/shanlingq2/build.sh

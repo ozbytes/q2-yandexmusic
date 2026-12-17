@@ -18,7 +18,8 @@ with a VPN on your home router, or the menu says Yandex Music isn't available he
 
 ## Install
 
-1. Download `q2-yandexmusic-*.zip` from the latest release.
+1. Download `q2-yandexmusic-*.zip` from the
+   [latest release](https://github.com/ozbytes/q2-yandexmusic/releases/latest).
 2. With the Q2 powered off, unzip it at the root of the memory card, so the card has a
    `.yandexmusic` folder.
 3. Turn the Q2 on and open **Streaming → Yandex Music**.
@@ -228,7 +229,7 @@ My Wave learns from both, as on your phone.
 
 ## Build
 
-You need Go 1.22 or later and Python 3.
+You need Go 1.27 or later and Python 3.
 
 ```sh
 contrib/shanlingq2/build.sh
